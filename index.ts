@@ -1,7 +1,7 @@
 import { cerebrasService } from './services/cerebras';
+import { ContextManager } from './services/context-manager';
 import { geminiService } from './services/gemini';
 import { groqService } from './services/groq';
-import { ContextManager } from './services/context-manager';
 import type { AIService, ChatMessage, ContextConfig } from './types';
 
 // Configurar ContextManager
@@ -33,7 +33,17 @@ const server = Bun.serve({
   async fetch(request) {
     const { pathname, searchParams } = new URL(request.url);
 
-    // GET /history - Obtener historial completo
+    // GET /report - Obtener reporte de exchanges (preguntas y respuestas por servicio)
+    if (request.method === 'GET' && pathname === '/report') {
+      const report = contextManager.getConversationReport();
+      return new Response(JSON.stringify(report, null, 2), {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+    }
+
+    // GET /history - Obtener historial completo con exchanges y estadísticas
     if (request.method === 'GET' && pathname === '/history') {
       const history = contextManager.getHistory();
       return new Response(JSON.stringify(history, null, 2), {
@@ -46,11 +56,14 @@ const server = Bun.serve({
     // DELETE /history - Limpiar historial
     if (request.method === 'DELETE' && pathname === '/history') {
       contextManager.clearHistory();
-      return new Response(JSON.stringify({ success: true, message: 'Historial limpiado' }), {
-        headers: {
-          'Content-Type': 'application/json',
+      return new Response(
+        JSON.stringify({ success: true, message: 'Historial limpiado' }),
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
         },
-      });
+      );
     }
 
     // POST /chat - Chat con contexto persistente
@@ -59,6 +72,12 @@ const server = Bun.serve({
         const { messages: userMessages } = (await request.json()) as {
           messages: ChatMessage[];
         };
+
+        // Iniciar nuevo exchange si hay mensaje de usuario
+        const firstUserMessage = userMessages.find((m) => m.role === 'user');
+        if (firstUserMessage) {
+          contextManager.startExchange(firstUserMessage);
+        }
 
         // Agregar nuevos mensajes al contexto
         for (const message of userMessages) {
@@ -70,7 +89,9 @@ const server = Bun.serve({
 
         // Obtener próximo servicio
         const service = getNextService();
-        console.log(`Using AI Service: ${service?.name}, Context messages: ${fullContext.length}`);
+        console.log(
+          `Using AI Service: ${service?.name}, Context messages: ${fullContext.length}`,
+        );
 
         // Llamar al servicio con el contexto completo
         const stream = await service?.chat(fullContext);
@@ -94,12 +115,15 @@ const server = Bun.serve({
         return response;
       } catch (error) {
         console.error('Error en /chat:', error);
-        return new Response(JSON.stringify({ error: 'Error procesando el mensaje' }), {
-          status: 500,
-          headers: {
-            'Content-Type': 'application/json',
+        return new Response(
+          JSON.stringify({ error: 'Error procesando el mensaje' }),
+          {
+            status: 500,
+            headers: {
+              'Content-Type': 'application/json',
+            },
           },
-        });
+        );
       }
     }
 

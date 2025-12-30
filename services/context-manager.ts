@@ -3,6 +3,9 @@ import type {
   ContextConfig,
   ConversationContext,
   ServiceLog,
+  ConversationExchange,
+  ConversationReport,
+  ServiceResponse,
 } from '../types';
 
 export class ContextManager {
@@ -11,10 +14,93 @@ export class ContextManager {
   private startedAt: Date = new Date();
   private lastMessageAt: Date = new Date();
   private serviceLog: ServiceLog[] = [];
+  private exchanges: ConversationExchange[] = [];
   private config: ContextConfig;
+  private currentQuestionId: string | null = null;
 
   constructor(config: ContextConfig) {
     this.config = config;
+  }
+
+  /**
+   * Registrar una pregunta del usuario (inicia un nuevo exchange)
+   */
+  startExchange(question: ChatMessage): string {
+    this.currentQuestionId = this.generateId();
+    this.lastMessageAt = new Date();
+    return this.currentQuestionId;
+  }
+
+  /**
+   * Agregar respuesta de un servicio a la pregunta actual
+   */
+  addServiceResponse(serviceName: string, content: string, tokensUsed: number = 0): void {
+    if (!this.currentQuestionId) {
+      console.warn('No hay pregunta activa para registrar respuesta');
+      return;
+    }
+
+    // Buscar si ya existe el exchange para esta pregunta
+    let exchange = this.exchanges.find((e) => e.id === this.currentQuestionId);
+
+    if (!exchange && this.currentQuestionId) {
+      // Crear nuevo exchange si no existe
+      const lastUserMessage = this.messages.filter((m) => m.role === 'user').pop();
+      if (!lastUserMessage) {
+        console.warn('No hay mensaje de usuario para crear exchange');
+        return;
+      }
+
+      exchange = {
+        id: this.currentQuestionId,
+        question: lastUserMessage,
+        responses: [],
+        timestamp: new Date(),
+      };
+      this.exchanges.push(exchange);
+    }
+
+    // Agregar respuesta al exchange
+    const response: ServiceResponse = {
+      serviceName,
+      content,
+      timestamp: new Date(),
+      tokensUsed,
+    };
+    exchange?.responses.push(response);
+  }
+
+  /**
+   * Obtener reporte detallado de conversaciones
+   */
+  getConversationReport(): ConversationReport {
+    // Calcular estadísticas por servicio
+    const serviceStats = new Map<
+      string,
+      { responseCount: number; totalTokens: number }
+    >();
+
+    for (const exchange of this.exchanges) {
+      for (const response of exchange.responses) {
+        const current = serviceStats.get(response.serviceName) || {
+          responseCount: 0,
+          totalTokens: 0,
+        };
+        current.responseCount += 1;
+        current.totalTokens += response.tokensUsed;
+        serviceStats.set(response.serviceName, current);
+      }
+    }
+
+    return {
+      exchanges: this.exchanges,
+      totalMessages: this.messages.length,
+      totalExchanges: this.exchanges.length,
+      serviceUsageStats: Array.from(serviceStats.entries()).map(([serviceName, stats]) => ({
+        serviceName,
+        ...stats,
+      })),
+    };
   }
 
   /**
@@ -51,12 +137,35 @@ export class ContextManager {
    * Obtener información completa de la conversación
    */
   getHistory(): ConversationContext {
+    // Calcular estadísticas por servicio
+    const serviceStats = new Map<
+      string,
+      { responseCount: number; totalTokens: number }
+    >();
+
+    for (const exchange of this.exchanges) {
+      for (const response of exchange.responses) {
+        const current = serviceStats.get(response.serviceName) || {
+          responseCount: 0,
+          totalTokens: 0,
+        };
+        current.responseCount += 1;
+        current.totalTokens += response.tokensUsed;
+        serviceStats.set(response.serviceName, current);
+      }
+    }
+
     return {
       messages: [...this.messages],
       tokenCount: this.tokenCount,
       startedAt: this.startedAt,
       lastMessageAt: this.lastMessageAt,
       serviceLog: [...this.serviceLog],
+      exchanges: [...this.exchanges],
+      serviceUsageStats: Array.from(serviceStats.entries()).map(([serviceName, stats]) => ({
+        serviceName,
+        ...stats,
+      })),
     };
   }
 
@@ -134,5 +243,12 @@ export class ContextManager {
   private estimateTokens(text: string): number {
     // Regla simple: ~4 caracteres por token
     return Math.ceil(text.length / 4);
+  }
+
+  /**
+   * Privado: Generar ID único para exchanges
+   */
+  private generateId(): string {
+    return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   }
 }
