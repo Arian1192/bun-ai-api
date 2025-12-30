@@ -95,17 +95,37 @@ const server = Bun.serve({
 
         // Llamar al servicio con el contexto completo
         const stream = await service?.chat(fullContext);
+        const serviceName = service?.name ?? 'unknown';
 
         // Log del servicio usado
-        contextManager.logService(service?.name ?? 'unknown', 0);
+        contextManager.logService(serviceName, 0);
+
+        // Crear un stream que acumule la respuesta mientras se envía
+        let accumulatedResponse = '';
+        const transformedStream = new ReadableStream<string>({
+          async start(controller) {
+            try {
+              for await (const chunk of stream) {
+                accumulatedResponse += chunk;
+                controller.enqueue(chunk);
+              }
+              // Cuando termina el stream, registrar la respuesta completa
+              contextManager.addServiceResponse(serviceName, accumulatedResponse, 0);
+              controller.close();
+            } catch (error) {
+              console.error('Error en stream:', error);
+              controller.error(error);
+            }
+          },
+        });
 
         // Crear respuesta con headers adicionales
-        const response = new Response(stream, {
+        const response = new Response(transformedStream, {
           headers: {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
             Connection: 'keep-alive',
-            'X-Service-Used': service?.name ?? 'unknown',
+            'X-Service-Used': serviceName,
             'X-Context-Messages': fullContext.length.toString(),
             'X-Tokens-Used': contextManager.getTokenCount().toString(),
             'Access-Control-Allow-Origin': '*',
