@@ -1,4 +1,9 @@
-import type { ChatMessage, ConversationContext, ContextConfig, ServiceLog } from '../types';
+import type {
+  ChatMessage,
+  ContextConfig,
+  ConversationContext,
+  ServiceLog,
+} from '../types';
 
 export class ContextManager {
   private messages: ChatMessage[] = [];
@@ -77,7 +82,10 @@ export class ContextManager {
    * Verificar si se puede agregar más contexto
    */
   canAddMessage(): boolean {
-    return this.messages.length < this.config.maxMessages && this.tokenCount < this.config.maxTokens;
+    return (
+      this.messages.length < this.config.maxMessages &&
+      this.tokenCount < this.config.maxTokens
+    );
   }
 
   /**
@@ -105,9 +113,9 @@ export class ContextManager {
 
       // Iterar desde el final hacia atrás para mantener los más recientes
       for (let i = this.messages.length - 1; i >= 0; i--) {
-        const messageTokens = this.estimateTokens(this.messages[i].content);
+        const messageTokens = this.estimateTokens(this.messages[i]!.content);
         if (tokensUsed + messageTokens <= this.config.maxTokens) {
-          keptMessages.unshift(this.messages[i]);
+          keptMessages.unshift(this.messages[i]!);
           tokensUsed += messageTokens;
         } else {
           break;
