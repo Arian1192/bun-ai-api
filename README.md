@@ -5,6 +5,7 @@ A high-performance AI API server built with Bun that rotates between multiple AI
 ## Features
 
 - ✅ **Multi-Service AI Rotation**: Automatically cycles through Groq → Cerebras → Gemini
+- ✅ **Free Tier Optimized**: Leverage free API tiers from multiple providers (Groq, Cerebras, Gemini)
 - ✅ **Context Persistence**: Maintains conversation history across service switches
 - ✅ **Internal Context Messages**: IAs generate system context for the next service
 - ✅ **Exchange Tracking**: Records which AI responded to which question
@@ -58,6 +59,7 @@ Server will start on `http://0.0.0.0:3001`
 Send a message to the AI service (rotates automatically).
 
 **Request:**
+
 ```json
 {
   "messages": [
@@ -70,6 +72,7 @@ Send a message to the AI service (rotates automatically).
 ```
 
 **Response:** Streaming text/event-stream with headers:
+
 - `X-Service-Used`: Which AI service handled the request
 - `X-Context-Messages`: Number of context messages sent
 - `X-Tokens-Used`: Estimated tokens consumed
@@ -79,6 +82,7 @@ Send a message to the AI service (rotates automatically).
 Get complete conversation history with all context and statistics.
 
 **Response:**
+
 ```json
 {
   "messages": [...user messages...],
@@ -126,8 +130,11 @@ Clear all conversation history and context.
 5. **Cerebras receives**:
    ```json
    [
-     {"role": "system", "content": "Anterior: Usuario preguntó '¿Cuál es 15 + 25?' y Groq respondió '40'"},
-     {"role": "user", "content": "Multiplica por 2"}
+     {
+       "role": "system",
+       "content": "Anterior: Usuario preguntó '¿Cuál es 15 + 25?' y Groq respondió '40'"
+     },
+     { "role": "user", "content": "Multiplica por 2" }
    ]
    ```
 6. **Cerebras understands context** and responds `"80"` (not re-answering previous questions)
@@ -137,6 +144,7 @@ Clear all conversation history and context.
 Services rotate in order: `Groq` → `Cerebras` → `Gemini` → `Groq` ...
 
 Each service only sees:
+
 - System context messages from previous services
 - The latest user message
 
@@ -206,14 +214,14 @@ curl http://localhost:3001/history | jq
 
 Environment variables:
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PORT` | 3001 | Server port |
-| `MAX_TOKENS` | 8000 | Max conversation tokens |
-| `MAX_HISTORY_MESSAGES` | 50 | Max stored messages |
-| `GROQ_API_KEY` | - | Groq API key |
-| `CEREBRAS_API_KEY` | - | Cerebras API key |
-| `GOOGLE_GENAI_API_KEY` | - | Google GenAI API key |
+| Variable               | Default | Description             |
+| ---------------------- | ------- | ----------------------- |
+| `PORT`                 | 3001    | Server port             |
+| `MAX_TOKENS`           | 8000    | Max conversation tokens |
+| `MAX_HISTORY_MESSAGES` | 50      | Max stored messages     |
+| `GROQ_API_KEY`         | -       | Groq API key            |
+| `CEREBRAS_API_KEY`     | -       | Cerebras API key        |
+| `GOOGLE_GENAI_API_KEY` | -       | Google GenAI API key    |
 
 ## Performance
 
