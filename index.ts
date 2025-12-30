@@ -109,8 +109,9 @@ const server = Bun.serve({
                 accumulatedResponse += chunk;
                 controller.enqueue(chunk);
               }
-              // Cuando termina el stream, registrar la respuesta completa
-              contextManager.addServiceResponse(serviceName, accumulatedResponse, 0);
+              // Cuando termina el stream, registrar la respuesta completa con tokens
+              const estimatedTokens = Math.ceil(accumulatedResponse.length / 4); // Estimación: ~4 caracteres por token
+              contextManager.addServiceResponse(serviceName, accumulatedResponse, estimatedTokens);
               controller.close();
             } catch (error) {
               console.error('Error en stream:', error);

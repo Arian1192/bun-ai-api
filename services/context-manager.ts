@@ -44,6 +44,12 @@ export class ContextManager {
       return;
     }
 
+    // Si no pasaron tokens, estimarlos
+    const finalTokens = tokensUsed || Math.ceil(content.length / 4);
+
+    // Agregar tokens consumidos al contador total
+    this.tokenCount += finalTokens;
+
     // Buscar si ya existe el exchange para esta pregunta
     let exchange = this.exchanges.find((e) => e.id === this.currentQuestionId);
 
@@ -71,7 +77,7 @@ export class ContextManager {
       serviceName,
       content,
       timestamp: new Date(),
-      tokensUsed,
+      tokensUsed: finalTokens,
     };
     exchange?.responses.push(response);
   }
