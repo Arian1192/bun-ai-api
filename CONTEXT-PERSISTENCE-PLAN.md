@@ -1,6 +1,7 @@
 # Plan de Persistencia de Contexto - Espacio Privado
 
 ## Objetivo
+
 Mantener el historial de conversación en una sola sesión privada entre rotaciones de servicios IA (Groq, Cerebras, Gemini) para que cada mensaje tenga contexto completo.
 
 **Nota:** Es un espacio privado sin autenticación ni multi-usuario, por lo que hay una única conversación global.
@@ -43,25 +44,28 @@ Mantener el historial de conversación en una sola sesión privada entre rotacio
 ## Tipos de Datos (Simplificados)
 
 ### ConversationContext
+
 ```typescript
 interface ConversationContext {
-  messages: ChatMessage[];              // Historial completo
-  tokenCount: number;                   // Tokens usados total
+  messages: ChatMessage[]; // Historial completo
+  tokenCount: number; // Tokens usados total
   startedAt: Date;
   lastMessageAt: Date;
-  serviceLog: ServiceLog[];             // Quién procesó cada mensaje
+  serviceLog: ServiceLog[]; // Quién procesó cada mensaje
 }
 ```
 
 ### ContextConfig
+
 ```typescript
 interface ContextConfig {
-  maxTokens: number;                    // Límite de tokens
-  maxMessages: number;                  // Máximo de mensajes guardados
+  maxTokens: number; // Límite de tokens
+  maxMessages: number; // Máximo de mensajes guardados
 }
 ```
 
 ### ServiceLog
+
 ```typescript
 interface ServiceLog {
   serviceName: string;
@@ -75,14 +79,17 @@ interface ServiceLog {
 ## Módulos a Crear
 
 ### 1. services/context-manager.ts
+
 **Clase simple que mantiene el historial de conversación**
 
 Constructor:
+
 ```typescript
 constructor(config: ContextConfig)
 ```
 
 Métodos públicos:
+
 - `addMessage(message: ChatMessage, tokensUsed: number): void` - Agregar mensaje
 - `getContext(): ChatMessage[]` - Obtener historial completo
 - `getHistory(): ConversationContext` - Obtener contexto + metadata
@@ -90,6 +97,7 @@ Métodos públicos:
 - `getTokenCount(): number` - Tokens usados
 
 Métodos privados:
+
 - `pruneIfNeeded(): void` - Si supera max, eliminar mensajes viejos
 - `getTotalTokens(): number` - Contar tokens de todos los mensajes
 
@@ -100,6 +108,7 @@ Métodos privados:
 ### Nuevos Endpoints
 
 **GET /history**
+
 ```
 Request:  GET /history
 Response: {
@@ -110,27 +119,30 @@ Response: {
   serviceLog: [...]
 }
 ```
+
 Obtiene toda la conversación actual
 
 **DELETE /history**
+
 ```
 Request:  DELETE /history
 Response: { success: true }
 ```
+
 Limpia la conversación (reinicia)
 
 ### POST /chat Modificado
 
 **Request:**
+
 ```json
 {
-  "messages": [
-    {"role": "user", "content": "Hola"}
-  ]
+  "messages": [{ "role": "user", "content": "Hola" }]
 }
 ```
 
 **Process:**
+
 1. Agregar el nuevo mensaje al historial
 2. Pasar el **historial completo** al servicio IA (contexto)
 3. El servicio rota automáticamente (Groq → Cerebras → Gemini → Groq...)
@@ -139,11 +151,14 @@ Limpia la conversación (reinicia)
 6. Retornar respuesta en stream
 
 **Response Headers:**
+
 - `X-Service-Used: groq` - Qué servicio procesó
 - `X-Tokens-Used: 123` - Tokens consumidos en este mensaje
 
 ### Simpler sin SessionID
+
 Sin SessionID porque:
+
 - Una única conversación privada
 - Al reiniciar servidor, historial se limpia (ok para espacio privado)
 - Si luego quieres persistencia a BD, agregas sin cambiar la API
@@ -189,7 +204,7 @@ PORT=3001
      ]
    }
    ↓
-   Servidor: 
+   Servidor:
    - Agrega nuevo mensaje
    - Historial actual: [user: "¿2+2?", asst: "4", user: "¿x2?"]
    - Usa Cerebras (próximo en rotación)
@@ -237,21 +252,25 @@ PORT=3001
 ## Implementación
 
 ### Paso 1: Crear ContextManager
+
 - Clase simple con Map de messages
 - Métodos: addMessage, getContext, clearHistory
 - Respeta límites de tokens y mensajes
 
 ### Paso 2: Modificar index.ts
+
 - Agregar GET /history
 - Agregar DELETE /history
 - Modificar POST /chat para usar ContextManager
 
 ### Paso 3: Configuración
+
 - Leer MAX_TOKENS y MAX_HISTORY_MESSAGES de .env
 - Actualizar .env.example
 - Documentar en SETUP-ENV-VARS.md
 
 ### Paso 4: Documentación
+
 - Crear CONTEXT-API.md con ejemplos
 - Explicar flujo de contexto
 - Buenas prácticas

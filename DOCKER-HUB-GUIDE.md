@@ -17,6 +17,7 @@ chmod +x deploy-dockerhub.sh
 ```
 
 El script automáticamente:
+
 - Construye la imagen
 - Etiqueta con versión (fecha) y `latest`
 - Te pide iniciar sesión en Docker Hub
@@ -68,14 +69,15 @@ services:
     image: tu-usuario-dockerhub/bun-ai-api:latest
     container_name: bun-ai-api
     ports:
-      - "3001:3001"
+      - '3001:3001'
     environment:
       - PORT=3001
     restart: unless-stopped
-    pull_policy: always  # Siempre descarga la última versión
+    pull_policy: always # Siempre descarga la última versión
 ```
 
 Luego ejecuta:
+
 ```bash
 docker-compose up -d
 ```

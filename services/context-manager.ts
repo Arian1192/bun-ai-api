@@ -10,6 +10,7 @@ import type {
 
 export class ContextManager {
   private messages: ChatMessage[] = [];
+  private contextMessages: ChatMessage[] = []; // Mensajes de contexto generados por IAs previas
   private tokenCount: number = 0;
   private startedAt: Date = new Date();
   private lastMessageAt: Date = new Date();
@@ -80,6 +81,19 @@ export class ContextManager {
       tokensUsed: finalTokens,
     };
     exchange?.responses.push(response);
+
+    // Generar mensaje de contexto interno para la siguiente IA
+    const lastUserMessage = this.messages
+      .filter((m) => m.role === 'user')
+      .pop();
+
+    if (lastUserMessage) {
+      const contextMessage: ChatMessage = {
+        role: 'system',
+        content: `Anterior: Usuario preguntó "${lastUserMessage.content}" y ${serviceName} respondió "${content}"`,
+      };
+      this.contextMessages.push(contextMessage);
+    }
   }
 
   /**
@@ -141,10 +155,25 @@ export class ContextManager {
   }
 
   /**
-   * Obtener el historial completo de mensajes (para pasar a los servicios IA)
+   * Obtener el contexto para pasar a los servicios IA
+   * Retorna: [mensajes de contexto previos] + [último mensaje del usuario]
+   * De esta forma la IA entiende el contexto pero solo responde al último mensaje
    */
   getContext(): ChatMessage[] {
-    return [...this.messages];
+    const lastUserMessage = this.messages
+      .filter((m) => m.role === 'user')
+      .pop();
+    const context: ChatMessage[] = [];
+
+    // Agregar todos los mensajes de contexto generados por IAs previas
+    context.push(...this.contextMessages);
+
+    // Agregar el último mensaje del usuario
+    if (lastUserMessage) {
+      context.push(lastUserMessage);
+    }
+
+    return context;
   }
 
   /**
@@ -171,6 +200,7 @@ export class ContextManager {
 
     return {
       messages: [...this.messages],
+      contextMessages: [...this.contextMessages],
       tokenCount: this.tokenCount,
       startedAt: this.startedAt,
       lastMessageAt: this.lastMessageAt,
@@ -197,6 +227,7 @@ export class ContextManager {
    */
   clearHistory(): void {
     this.messages = [];
+    this.contextMessages = [];
     this.tokenCount = 0;
     this.startedAt = new Date();
     this.lastMessageAt = new Date();

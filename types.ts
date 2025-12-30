@@ -15,6 +15,7 @@ export interface ServiceLog {
 
 export interface ConversationContext {
   messages: ChatMessage[];
+  contextMessages: ChatMessage[];
   tokenCount: number;
   startedAt: Date;
   lastMessageAt: Date;

@@ -105,13 +105,17 @@ const server = Bun.serve({
         const transformedStream = new ReadableStream<string>({
           async start(controller) {
             try {
-              for await (const chunk of stream) {
+              for await (const chunk of stream!) {
                 accumulatedResponse += chunk;
                 controller.enqueue(chunk);
               }
               // Cuando termina el stream, registrar la respuesta completa con tokens
               const estimatedTokens = Math.ceil(accumulatedResponse.length / 4); // Estimación: ~4 caracteres por token
-              contextManager.addServiceResponse(serviceName, accumulatedResponse, estimatedTokens);
+              contextManager.addServiceResponse(
+                serviceName,
+                accumulatedResponse,
+                estimatedTokens,
+              );
               controller.close();
             } catch (error) {
               console.error('Error en stream:', error);

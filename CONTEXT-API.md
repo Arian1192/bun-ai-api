@@ -7,6 +7,7 @@
 Envía un mensaje y obtiene una respuesta del servicio IA actual. El contexto se mantiene automáticamente entre requests.
 
 **Request:**
+
 ```bash
 curl -X POST http://localhost:3001/chat \
   -H "Content-Type: application/json" \
@@ -21,6 +22,7 @@ curl -X POST http://localhost:3001/chat \
 ```
 
 **Response (Stream):**
+
 ```
 4
 
@@ -37,11 +39,13 @@ Headers:
 Retorna toda la conversación actual con metadata.
 
 **Request:**
+
 ```bash
 curl http://localhost:3001/history
 ```
 
 **Response:**
+
 ```json
 {
   "messages": [
@@ -87,11 +91,13 @@ curl http://localhost:3001/history
 Reinicia la conversación, eliminando todo el historial.
 
 **Request:**
+
 ```bash
 curl -X DELETE http://localhost:3001/history
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -106,6 +112,7 @@ curl -X DELETE http://localhost:3001/history
 ### Conversación Multi-turno
 
 **Paso 1: Primer mensaje**
+
 ```bash
 curl -X POST http://localhost:3001/chat \
   -H "Content-Type: application/json" \
@@ -119,6 +126,7 @@ curl -X POST http://localhost:3001/chat \
 ```
 
 **Paso 2: Segundo mensaje (con contexto)**
+
 ```bash
 curl -X POST http://localhost:3001/chat \
   -H "Content-Type: application/json" \
@@ -128,12 +136,13 @@ curl -X POST http://localhost:3001/chat \
 
 # Respuesta: "8"
 # Servicio usado: Cerebras (rotación automática)
-# Contexto enviado al servicio: 
+# Contexto enviado al servicio:
 #   [user: "¿2+2?", asst: "4", user: "¿x2?"]
 # Cerebras entiende que x2 = 4*2 = 8
 ```
 
 **Paso 3: Ver toda la conversación**
+
 ```bash
 curl http://localhost:3001/history
 
@@ -141,6 +150,7 @@ curl http://localhost:3001/history
 ```
 
 **Paso 4: Limpiar y reiniciar**
+
 ```bash
 curl -X DELETE http://localhost:3001/history
 
@@ -154,11 +164,13 @@ curl -X DELETE http://localhost:3001/history
 En cada respuesta de `/chat` se incluyen:
 
 - **X-Service-Used**: Nombre del servicio que procesó el mensaje
+
   ```
   X-Service-Used: groq
   ```
 
 - **X-Context-Messages**: Número de mensajes en el contexto
+
   ```
   X-Context-Messages: 5
   ```
@@ -220,10 +232,10 @@ async function chatWithContext() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      messages: [{ role: 'user', content: '¿Quién inventó el teléfono?' }]
-    })
+      messages: [{ role: 'user', content: '¿Quién inventó el teléfono?' }],
+    }),
   });
-  
+
   const text1 = await res1.text();
   console.log('Respuesta 1:', text1);
   console.log('Servicio:', res1.headers.get('X-Service-Used'));
@@ -233,10 +245,10 @@ async function chatWithContext() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      messages: [{ role: 'user', content: '¿En qué año fue exactamente?' }]
-    })
+      messages: [{ role: 'user', content: '¿En qué año fue exactamente?' }],
+    }),
   });
-  
+
   const text2 = await res2.text();
   console.log('Respuesta 2:', text2);
   console.log('Servicio:', res2.headers.get('X-Service-Used'));

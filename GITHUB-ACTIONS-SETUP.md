@@ -1,6 +1,7 @@
 # Activar GitHub Actions CI/CD
 
 ## Estado actual
+
 ❌ **GitHub Actions preparado pero NO ACTIVADO**
 
 El workflow está listo pero no se ejecutará hasta que completes estos pasos.
@@ -23,10 +24,12 @@ El workflow está listo pero no se ejecutará hasta que completes estos pasos.
 Crea estas dos secrets:
 
 **Secret 1:**
+
 - Name: `DOCKER_USERNAME`
 - Value: `ariancoro` (tu usuario de Docker Hub)
 
 **Secret 2:**
+
 - Name: `DOCKER_PASSWORD`
 - Value: `[el token que copiaste en paso 1]`
 
@@ -39,6 +42,7 @@ git push origin main
 ## ¿Qué pasa después?
 
 ✅ El workflow se ejecutará automáticamente:
+
 - Construye la imagen para amd64 y arm64
 - La sube a Docker Hub con tags:
   - `latest` (siempre la última de main)
