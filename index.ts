@@ -1,7 +1,15 @@
 import { cerebrasService } from './services/cerebras';
 import { geminiService } from './services/gemini';
 import { groqService } from './services/groq';
-import type { AIService, ChatMessage } from './types';
+import { ContextManager } from './services/context-manager';
+import type { AIService, ChatMessage, ContextConfig } from './types';
+
+// Configurar ContextManager
+const contextConfig: ContextConfig = {
+  maxTokens: parseInt(process.env.MAX_TOKENS ?? '8000', 10),
+  maxMessages: parseInt(process.env.MAX_HISTORY_MESSAGES ?? '50', 10),
+};
+const contextManager = new ContextManager(contextConfig);
 
 const services: AIService[] = [
   groqService,
@@ -20,26 +28,87 @@ function getNextService() {
 }
 
 const server = Bun.serve({
+  hostname: '0.0.0.0',
   port: process.env.PORT ?? 3001,
   async fetch(request) {
-    const { pathname } = new URL(request.url);
-    if (request.method === 'POST' && pathname === '/chat') {
-      const { messages } = (await request.json()) as {
-        messages: ChatMessage[];
-      };
-      const service = getNextService();
-      console.log(`Using AI Service: ${service?.name}`);
-      const stream = await service?.chat(messages);
-      return new Response(stream, {
+    const { pathname, searchParams } = new URL(request.url);
+
+    // GET /history - Obtener historial completo
+    if (request.method === 'GET' && pathname === '/history') {
+      const history = contextManager.getHistory();
+      return new Response(JSON.stringify(history, null, 2), {
         headers: {
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache',
-          Connection: 'keep-alive',
+          'Content-Type': 'application/json',
         },
       });
     }
+
+    // DELETE /history - Limpiar historial
+    if (request.method === 'DELETE' && pathname === '/history') {
+      contextManager.clearHistory();
+      return new Response(JSON.stringify({ success: true, message: 'Historial limpiado' }), {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+    }
+
+    // POST /chat - Chat con contexto persistente
+    if (request.method === 'POST' && pathname === '/chat') {
+      try {
+        const { messages: userMessages } = (await request.json()) as {
+          messages: ChatMessage[];
+        };
+
+        // Agregar nuevos mensajes al contexto
+        for (const message of userMessages) {
+          contextManager.addMessage(message);
+        }
+
+        // Obtener contexto completo
+        const fullContext = contextManager.getContext();
+
+        // Obtener próximo servicio
+        const service = getNextService();
+        console.log(`Using AI Service: ${service?.name}, Context messages: ${fullContext.length}`);
+
+        // Llamar al servicio con el contexto completo
+        const stream = await service?.chat(fullContext);
+
+        // Log del servicio usado
+        contextManager.logService(service?.name ?? 'unknown', 0);
+
+        // Crear respuesta con headers adicionales
+        const response = new Response(stream, {
+          headers: {
+            'Content-Type': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+            Connection: 'keep-alive',
+            'X-Service-Used': service?.name ?? 'unknown',
+            'X-Context-Messages': fullContext.length.toString(),
+            'X-Tokens-Used': contextManager.getTokenCount().toString(),
+            'Access-Control-Allow-Origin': '*',
+          },
+        });
+
+        return response;
+      } catch (error) {
+        console.error('Error en /chat:', error);
+        return new Response(JSON.stringify({ error: 'Error procesando el mensaje' }), {
+          status: 500,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+      }
+    }
+
+    // Default: 404
     return new Response('Not Found', { status: 404 });
   },
 });
 
 console.log(`Servidor corriendo en http://0.0.0.0:${server.port}`);
+console.log(`Configuración de contexto:`);
+console.log(`  - MAX_TOKENS: ${contextConfig.maxTokens}`);
+console.log(`  - MAX_HISTORY_MESSAGES: ${contextConfig.maxMessages}`);
