@@ -7,10 +7,14 @@
     "@types/bun": "latest"
   },
   "scripts": {
-    "start" : "bun run index.ts",
+    "start": "bun run index.ts",
     "dev": "bun --watch run index.ts"
   },
   "peerDependencies": {
     "typescript": "^5"
+  },
+  "dependencies": {
+    "@cerebras/cerebras_cloud_sdk": "^1.59.0",
+    "groq-sdk": "^0.37.0"
   }
 }
