@@ -2,9 +2,9 @@ import type {
   ChatMessage,
   ContextConfig,
   ConversationContext,
-  ServiceLog,
   ConversationExchange,
   ConversationReport,
+  ServiceLog,
   ServiceResponse,
 } from '../types';
 
@@ -34,7 +34,11 @@ export class ContextManager {
   /**
    * Agregar respuesta de un servicio a la pregunta actual
    */
-  addServiceResponse(serviceName: string, content: string, tokensUsed: number = 0): void {
+  addServiceResponse(
+    serviceName: string,
+    content: string,
+    tokensUsed: number = 0,
+  ): void {
     if (!this.currentQuestionId) {
       console.warn('No hay pregunta activa para registrar respuesta');
       return;
@@ -45,7 +49,9 @@ export class ContextManager {
 
     if (!exchange && this.currentQuestionId) {
       // Crear nuevo exchange si no existe
-      const lastUserMessage = this.messages.filter((m) => m.role === 'user').pop();
+      const lastUserMessage = this.messages
+        .filter((m) => m.role === 'user')
+        .pop();
       if (!lastUserMessage) {
         console.warn('No hay mensaje de usuario para crear exchange');
         return;
@@ -96,10 +102,12 @@ export class ContextManager {
       exchanges: this.exchanges,
       totalMessages: this.messages.length,
       totalExchanges: this.exchanges.length,
-      serviceUsageStats: Array.from(serviceStats.entries()).map(([serviceName, stats]) => ({
-        serviceName,
-        ...stats,
-      })),
+      serviceUsageStats: Array.from(serviceStats.entries()).map(
+        ([serviceName, stats]) => ({
+          serviceName,
+          ...stats,
+        }),
+      ),
     };
   }
 
@@ -162,10 +170,12 @@ export class ContextManager {
       lastMessageAt: this.lastMessageAt,
       serviceLog: [...this.serviceLog],
       exchanges: [...this.exchanges],
-      serviceUsageStats: Array.from(serviceStats.entries()).map(([serviceName, stats]) => ({
-        serviceName,
-        ...stats,
-      })),
+      serviceUsageStats: Array.from(serviceStats.entries()).map(
+        ([serviceName, stats]) => ({
+          serviceName,
+          ...stats,
+        }),
+      ),
     };
   }
 
