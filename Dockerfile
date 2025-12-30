@@ -15,6 +15,8 @@ RUN bun install
 
 # Copiar código fuente
 COPY index.ts index.ts
+COPY types.ts types.ts
+COPY services/ services/
 
 # Stage 2: Runtime
 FROM oven/bun:latest
@@ -28,6 +30,8 @@ COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
 # Copiar código fuente
 COPY index.ts index.ts
+COPY types.ts types.ts
+COPY services/ services/
 
 # Exponer puerto
 EXPOSE 3001

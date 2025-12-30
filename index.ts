@@ -1,14 +1,16 @@
 import { cerebrasService } from './services/cerebras';
+import { geminiService } from './services/gemini';
 import { groqService } from './services/groq';
 import type { AIService, ChatMessage } from './types';
 
 const services: AIService[] = [
   groqService,
   cerebrasService,
+  geminiService,
   // Gemini Google
   // Mistral AI
-  // Whatever AI that fills the contract 
-  ];
+  // Whatever AI that fills the contract
+];
 let currentServiceIndex = 0;
 
 function getNextService() {
